@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CF Tracker">
+<meta name="theme-color" content="#080c10">
+<title>CF+HYROX TRACKER</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080c10;--bg2:#0e1318;--bg3:#141b22;
+  --border:rgba(255,255,255,0.07);
+  --red:#e83a3a;--orange:#f07d2a;--teal:#00c9a7;
+  --blue:#3a8ef5;--purple:#9b72f5;--gold:#f5c542;
+  --text:#e4eaf0;--muted:#5a6a7a;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --font-display:'Bebas Neue',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:15px;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;padding-bottom:calc(64px + var(--safe-bottom));overscroll-behavior:none}
+button,input,textarea{font-family:var(--font-body)}
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,12,16,0.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:var(--safe-bottom)}
+.nav-btn{flex:1;padding:10px 4px 8px;background:none;border:none;cursor:pointer;color:var(--muted);font-family:var(--font-display);font-size:10px;letter-spacing:1.5px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color 0.2s}
+.nav-btn.active{color:var(--red)}.nav-btn svg{width:20px;height:20px}
+.page{display:none;animation:fadeIn 0.2s ease}.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.header{padding:calc(env(safe-area-inset-top,0px) + 24px) 16px 16px;background:linear-gradient(160deg,#0e1318 0%,#080c10 100%);border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-60px;right:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(232,58,58,0.12) 0%,transparent 70%)}
+.header-label{font-family:var(--font-display);font-size:10px;letter-spacing:4px;color:var(--red);margin-bottom:2px}
+.header-title{font-family:var(--font-display);font-size:32px;letter-spacing:2px;line-height:1;background:linear-gradient(90deg,#fff 0%,#8899aa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.week-row{display:flex;align-items:center;gap:10px;margin-top:14px}
+.week-btn{width:34px;height:34px;border-radius:9px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.week-pill{flex:1;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:7px 10px;font-family:var(--font-display);font-size:15px;letter-spacing:2px;color:var(--gold)}
+.stat-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.stat-pill{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 11px;font-size:11px;color:var(--muted)}
+.stat-pill strong{color:var(--text)}
+.card{margin:10px 12px 0;background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.card-header{padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.card-body{display:none;padding:0 14px 16px}
+.card.open .card-body{display:block}
+.day-badge{width:42px;height:42px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font-display);flex-shrink:0}
+.day-title{font-family:var(--font-display);font-size:20px;letter-spacing:1px}
+.day-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.type-tag{margin-left:auto;font-family:var(--font-display);font-size:9px;letter-spacing:2px;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.chevron{margin-left:6px;color:var(--muted);font-size:12px;transition:transform 0.2s;flex-shrink:0}
+.card.open .chevron{transform:rotate(180deg)}
+.session-tabs{display:flex;gap:6px;margin:4px 0 12px}
+.sess-tab{flex:1;padding:8px;text-align:center;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--muted);transition:all .15s}
+.sess-tab.active{background:var(--red);color:#fff;border-color:var(--red)}
+.session-panel{display:none}.session-panel.active{display:block}
+.section-label{font-family:var(--font-display);font-size:10px;letter-spacing:3px;margin:14px 0 8px;display:flex;align-items:center;gap:8px;color:var(--orange)}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.exercise-block{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.exercise-top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 0}
+.exercise-name-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1;min-width:0}
+.exercise-name{font-size:14px;font-weight:600;color:#dde}
+.exercise-note{padding:2px 12px 4px;font-size:11px;color:var(--muted);line-height:1.4}
+.alt-row{padding:2px 12px 7px;font-size:11px;color:var(--muted)}
+.alt-row b{color:var(--teal);font-weight:600}
+.btn-row{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{width:26px;height:26px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);color:var(--muted);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.yt-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:7px;border:1px solid rgba(232,58,58,0.3);background:rgba(232,58,58,0.08);color:var(--red);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;flex-shrink:0}
+.sets-grid{padding:6px 10px 8px;display:flex;flex-wrap:wrap;gap:6px}
+.set-item{display:flex;flex-direction:column;align-items:center;gap:2px}
+.set-label{font-size:9px;color:var(--muted);letter-spacing:1px}
+.set-btn{min-width:52px;min-height:48px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:all 0.15s;position:relative;padding:4px 6px}
+.set-btn.done{background:rgba(0,201,167,0.15);border-color:rgba(0,201,167,0.5)}
+.set-btn .reps{font-family:var(--font-display);font-size:16px;color:var(--text)}
+.set-btn .wdisp{font-size:9px;color:var(--teal)}.set-btn.done .reps{color:var(--teal)}
+.set-btn .chk{position:absolute;top:3px;right:4px;font-size:9px;color:var(--teal)}
+.weight-row{padding:0 10px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.w-input{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-size:14px;width:90px;outline:none;-webkit-appearance:none}
+.w-input:focus{border-color:var(--orange)}
+.prog-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 7px;border-radius:20px}
+.prog-up{background:rgba(0,201,167,0.12);border:1px solid rgba(0,201,167,0.3);color:var(--teal)}
+.prog-same{background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--muted)}
+.core-block{background:rgba(0,201,167,0.04);border:1px solid rgba(0,201,167,0.15);border-radius:10px;padding:2px 0 8px;margin-top:6px}
+.core-ex-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.core-ex-row:last-child{border-bottom:none}
+.core-check{width:22px;height:22px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.core-check.done{background:rgba(0,201,167,0.2);border-color:var(--teal)}
+.wod-block{margin:12px 12px 0;background:rgba(58,142,245,0.05);border:1px solid rgba(58,142,245,0.2);border-radius:12px;padding:14px}
+.wod-format{display:inline-block;font-family:var(--font-display);font-size:10px;letter-spacing:2px;padding:3px 9px;border-radius:6px;background:rgba(58,142,245,0.15);color:var(--blue);margin-bottom:6px}
+.wod-title{font-family:var(--font-display);font-size:19px;letter-spacing:1px;margin-bottom:4px}
+.wod-desc{font-size:12.5px;color:#ccd;line-height:1.6;margin-bottom:8px}
+.wod-alts{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(0,201,167,0.06);border:1px solid rgba(0,201,167,0.15)}
+.wod-alts-label{font-family:var(--font-display);font-size:9px;letter-spacing:2px;color:var(--teal);margin-bottom:5px}
+.wod-alt-item{font-size:11px;color:#889;padding:2px 0}
+.wod-input-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.wod-input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 10px;font-size:14px;width:110px}
+.rx-toggle{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--muted);padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg3)}
+.rx-toggle.on{background:rgba(245,197,66,0.12);border-color:rgba(245,197,66,0.4);color:var(--gold)}
+.save-wod-btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer}
+.wod-saved{font-size:11px;color:var(--teal);margin-top:6px}
+.hyrox-station{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--border);gap:8px}
+.hyrox-station:last-child{border-bottom:none}
+.hs-name{font-size:13px;font-weight:600}
+.hs-detail{font-size:11px;color:var(--muted)}
+.hs-time-input{width:80px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:6px 8px;color:var(--text);text-align:center;font-size:13px}
+.add-btn{width:100%;margin-top:8px;padding:9px;border-radius:9px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+.add-btn:active{background:var(--bg3)}
+.progress-strip{margin:10px 12px 0;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:14px}
+.prog-ring-wrap{position:relative;width:50px;height:50px;flex-shrink:0}
+.prog-ring-wrap svg{transform:rotate(-90deg)}
+.prog-ring-bg{fill:none;stroke:var(--border);stroke-width:4}
+.prog-ring-fill{fill:none;stroke:var(--teal);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .4s}
+.prog-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--teal)}
+.prog-text strong{font-size:14px;display:block}
+.prog-text span{font-size:11px;color:var(--muted)}
+.recipe-card{margin:10px 12px 0;background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.recipe-header{padding:14px 16px;cursor:pointer;display:flex;align-items:center;gap:12px}
+.recipe-emoji{font-size:26px}
+.recipe-title{font-size:14px;font-weight:600;color:#dde}
+.recipe-macros{font-size:11px;color:var(--muted);margin-top:2px}
+.ingredient-item{padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;color:#ccd;display:flex;gap:8px;align-items:center}
+.ingredient-item:last-child{border-bottom:none}
+.step-item{display:flex;gap:10px;margin-bottom:8px;align-items:flex-start}
+.step-num{width:20px;height:20px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.step-text{font-size:13px;color:#ccd;line-height:1.5}
+.prep-note{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:11px;color:var(--muted)}
+.macro-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.macro-pill{font-size:11px;padding:3px 9px;border-radius:20px}
+.shop-card{margin:10px 12px 0;background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.shop-category-header{padding:12px 14px;font-family:var(--font-display);font-size:15px;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+.shop-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+.shop-item:last-child{border-bottom:none}
+.shop-cb{width:22px;height:22px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.shop-cb.checked{background:rgba(0,201,167,0.2);border-color:var(--teal)}
+.shop-item-text{flex:1;font-size:13.5px}
+.shop-item-text.checked{color:var(--muted);text-decoration:line-through}
+.shop-qty{font-size:11px;color:var(--muted)}
+.shop-clear-btn{width:100%;padding:12px;background:var(--bg3);border:none;color:var(--muted);font-size:12px;font-family:var(--font-display);letter-spacing:2px;cursor:pointer;margin:10px 12px 0;border-radius:12px}
+.data-card{margin:10px 12px 0;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px}
+.data-card h3{font-family:var(--font-display);font-size:16px;letter-spacing:1px;color:var(--gold);margin-bottom:10px}
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.data-input-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.data-input-row label{font-size:12px;color:var(--muted);width:90px;flex-shrink:0}
+.data-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:14px}
+.primary-btn{background:var(--red);color:#fff;border:none;border-radius:9px;padding:11px 16px;font-size:13px;font-weight:700;cursor:pointer;width:100%;margin-top:6px}
+.secondary-btn{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:11px 16px;font-size:13px;font-weight:600;cursor:pointer;width:100%;margin-top:8px}
+.log-item{background:var(--bg3);border-radius:9px;padding:10px 12px;margin-bottom:6px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.log-item .lname{font-weight:600}
+.log-item .lmeta{color:var(--muted);font-size:11px}
+.wod-hist-group{margin-bottom:12px}
+.wod-hist-name{font-family:var(--font-display);font-size:14px;letter-spacing:1px;color:var(--blue);margin-bottom:4px}
+.wod-hist-entry{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border)}
+.wod-hist-entry:last-child{border-bottom:none}
+.empty-state{padding:30px 20px;text-align:center;color:var(--muted);font-size:12px}
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--bg2);border-radius:16px 16px 0 0;border:1px solid var(--border);width:100%;max-width:480px;max-height:85vh;overflow-y:auto;padding:18px 16px calc(20px + var(--safe-bottom))}
+.modal-title{font-family:var(--font-display);font-size:18px;letter-spacing:1px;margin-bottom:14px;color:var(--gold)}
+.modal-field{margin-bottom:10px}
+.modal-field label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
+.modal-field input,.modal-field textarea,.modal-field select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-size:14px;outline:none}
+.modal-field textarea{min-height:70px;resize:vertical}
+.modal-btn-row{display:flex;gap:8px;margin-top:14px}
+.modal-btn-row button{flex:1}
+.danger-btn{background:rgba(232,58,58,0.15);color:var(--red);border:1px solid rgba(232,58,58,0.3);border-radius:9px;padding:11px;font-size:13px;font-weight:600;cursor:pointer}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--teal);color:#04120e;padding:10px 18px;border-radius:20px;font-size:13px;font-weight:700;z-index:300;display:none}
+</style>
+</head>
+<body>
+
+<div class="modal-overlay" id="modal-overlay"><div class="modal-box" id="modal-box"></div></div>
+<div class="toast" id="toast"></div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('program')" id="nav-program">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>PROGRAM
+  </button>
+  <button class="nav-btn" onclick="showPage('mad')" id="nav-mad">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>MAD
+  </button>
+  <button class="nav-btn" onclick="showPage('wod')" id="nav-wod">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>WOD LOG
+  </button>
+  <button class="nav-btn" onclick="showPage('data')" id="nav-data">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0018 0V5M3 12a9 3 0 0018 0"/></svg>DATA
+  </button>
+</nav>
+
+<!-- PROGRAM PAGE -->
+<div class="page active" id="page-program">
+  <div class="header">
+    <div class="header-label">CROSSFIT + HYROX</div>
+    <div class="header-title">PROGRAM</div>
+    <div class="header-sub">Lean performance · Gym & hjemme sessioner</div>
+    <div class="week-row">
+      <button class="week-btn" onclick="changeWeek(-1)">−</button>
+      <div class="week-pill" id="week-pill">UGE</div>
+      <button class="week-btn" onclick="changeWeek(1)">+</button>
+    </div>
+    <div class="stat-row" id="header-stats"></div>
+  </div>
+  <div class="progress-strip">
+    <div class="prog-ring-wrap"><svg viewBox="0 0 50 50"><circle class="prog-ring-bg" cx="25" cy="25" r="21"/><circle class="prog-ring-fill" id="prog-circle" cx="25" cy="25" r="21" stroke-dasharray="131.9" stroke-dashoffset="131.9"/></svg><div class="prog-pct" id="prog-pct">0%</div></div>
+    <div class="prog-text"><strong id="prog-label">Uge fremgang</strong><span id="prog-sub">0 / 0 sæt</span></div>
+  </div>
+  <div id="days-container"></div>
+  <div style="height:20px"></div>
+</div>
+
+<!-- MAD PAGE -->
+<div class="page" id="page-mad">
+  <div class="header">
+    <div class="header-label">ERNÆRING</div>
+    <div class="header-title">MAD</div>
+    <div class="header-sub" id="mad-sub"></div>
+  </div>
+  <div id="recipes-container"></div>
+  <button class="add-btn" style="margin:10px 12px 0;width:calc(100% - 24px)" onclick="editRecipe(-1)">+ Tilføj opskrift</button>
+  <div class="data-card" style="margin-top:16px">
+    <h3>💊 KOSTTILSKUD</h3>
+    <div id="supp-container"></div>
+  </div>
+  <div style="margin:16px 12px 6px;font-family:var(--font-display);font-size:16px;letter-spacing:1px;color:var(--gold)">🛒 INDKØBSLISTE</div>
+  <div id="shopping-container"></div>
+  <button class="add-btn" style="margin:10px 12px 0;width:calc(100% - 24px)" onclick="editShopCat(-1)">+ Tilføj kategori</button>
+</div>
+
+<!-- WOD LOG PAGE -->
+<div class="page" id="page-wod">
+  <div class="header">
+    <div class="header-label">TRÆNINGSLOG</div>
+    <div class="header-title">WOD LOG</div>
+    <div class="header-sub">Historik & progression pr. WOD</div>
+  </div>
+  <div class="data-card">
+    <h3>📋 SENESTE WODS</h3>
+    <div id="wod-history-container"></div>
+  </div>
+  <div class="data-card">
+    <h3>📈 PROGRESSION PR. WOD</h3>
+    <div id="wod-progression-container"></div>
+  </div>
+</div>
+
+<!-- DATA PAGE -->
+<div class="page" id="page-data">
+  <div class="header">
+    <div class="header-label">STATISTIK</div>
+    <div class="header-title">DATA</div>
+    <div class="header-sub">Vægt, kalorier & backup</div>
+  </div>
+
+  <div class="data-card">
+    <h3>⚖️ KROPSVÆGT</h3>
+    <div class="data-input-row"><label>Ny vejning</label><input class="data-input" type="number" step="0.1" id="bw-input" placeholder="74.0 kg"></div>
+    <button class="primary-btn" onclick="logBodyweight()">LOG VÆGT</button>
+    <div id="bw-history" style="margin-top:12px"></div>
+  </div>
+
+  <div class="data-card">
+    <h3>🎯 ERNÆRINGSMÅL</h3>
+    <div class="data-input-row"><label>Kalorier</label><input class="data-input" type="number" id="target-kcal"></div>
+    <div class="data-input-row"><label>Protein (g)</label><input class="data-input" type="number" id="target-protein"></div>
+    <div class="data-input-row"><label>Kulhydrat (g)</label><input class="data-input" type="number" id="target-carb"></div>
+    <div class="data-input-row"><label>Fedt (g)</label><input class="data-input" type="number" id="target-fat"></div>
+    <button class="secondary-btn" onclick="saveNutritionTargets()">GEM MÅL</button>
+    <button class="secondary-btn" onclick="recalcBMR()">GENBEREGN VIA MIFFLIN-ST JEOR</button>
+  </div>
+
+  <div class="data-card">
+    <h3>🍽️ DAGLIGT INDTAG</h3>
+    <div class="data-grid">
+      <input class="data-input" type="number" id="intake-kcal" placeholder="Kcal">
+      <input class="data-input" type="number" id="intake-protein" placeholder="Protein g">
+      <input class="data-input" type="number" id="intake-carb" placeholder="Kulh g">
+      <input class="data-input" type="number" id="intake-fat" placeholder="Fedt g">
+    </div>
+    <button class="primary-btn" onclick="logIntake()">LOG DAGENS INDTAG</button>
+    <div id="intake-history" style="margin-top:12px"></div>
+  </div>
+
+  <div class="data-card">
+    <h3>💾 BACKUP</h3>
+    <button class="secondary-btn" onclick="exportBackup()">EKSPORTER FULD BACKUP</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)">
+    <button class="secondary-btn" onclick="document.getElementById('import-file').click()">IMPORTER BACKUP</button>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5">Backup gemmer hele appen: alle uger, vægte, WOD-historik, opskrifter, indkøbsliste og mål. Data gemmes automatisk løbende i browseren.</div>
+  </div>
+</div>
+
+<script id="w11-seed" type="application/json">{"w11-g0-1": "\"65\"", "w11-h1-2": "\"16\"", "w11-h1-0": "\"47.5\"", "w11-g0-2": "\"18\"", "w11-g2-1": "\"45\"", "w11-g0-4": "\"20\"", "w11-g4-3": "\"100\"", "w11-g4-1": "\"50\"", "w11-h1-1": "\"16\"", "w11-g4-0": "\"60\"", "w11-g4-2": "\"60\"", "w11-g0-0": "\"70\"", "w11-g2-0": "\"55\"", "w11-g2-2": "\"90\"", "w11-g0-3": "\"100\"", "w11-g2-3": "\"43\"", "w11-g2-4": "\"24\"", "sd11-h1-0": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true, \"4\": true}", "sd11-h1-2": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g2-2": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g2-3": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g0-3": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g0-2": "{\"0\": true, \"1\": true, \"2\": true}", "sd11-g2-4": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g4-2": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g0-4": "{\"0\": true, \"1\": true, \"2\": true}", "sd11-g4-0": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true, \"4\": true}", "sd11-g4-1": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g2-1": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g4-3": "{\"0\": true, \"1\": true, \"2\": true}", "sd11-g2-0": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true, \"4\": true}", "sd11-h1-3": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-h1-1": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g0-1": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true}", "sd11-g0-0": "{\"0\": true, \"1\": true, \"2\": true, \"3\": true, \"4\": true}", "core11-gym-3-5": "true", "core11-gym-0-0": "true", "core11-gym-0-4": "true", "core11-gym-0-3": "true", "core11-gym-1-3": "false", "core11-gym-4-2": "true", "core11-gym-4-3": "true", "core11-gym-4-4": "true", "core11-gym-3-3": "true", "core11-gym-1-1": "false", "core11-gym-1-2": "false", "core11-gym-4-0": "true", "core11-gym-3-4": "true", "core11-gym-1-0": "false", "core11-gym-3-1": "true", "core11-gym-2-0": "false", "core11-gym-3-2": "true", "core11-gym-0-2": "true", "core11-gym-0-1": "true", "core11-gym-1-4": "false", "core11-gym-4-1": "true", "core11-gym-3-0": "true", "app-wodHistory": "[{\"week\": 10, \"wodId\": \"wod-4\", \"dayIdx\": 4, \"session\": \"gym\", \"wodName\": \"WOD dag 4\", \"format\": \"AMRAP\", \"totalReps\": \"1142\", \"rx\": false, \"date\": \"\"}, {\"week\": 10, \"wodId\": \"wod-5\", \"dayIdx\": 5, \"session\": \"gym\", \"wodName\": \"WOD dag 5\", \"format\": \"ForTime\", \"time\": \"29:16\", \"rx\": true, \"date\": \"\"}, {\"week\": 9, \"wodId\": \"wod-0\", \"dayIdx\": 0, \"session\": \"gym\", \"wodName\": \"WOD dag 0\", \"format\": \"ForTime\", \"time\": \"11:18\", \"rx\": true, \"date\": \"\"}, {\"week\": 9, \"wodId\": \"wod-4\", \"dayIdx\": 4, \"session\": \"gym\", \"wodName\": \"WOD dag 4\", \"format\": \"AMRAP\", \"totalReps\": \"970\", \"rx\": true, \"date\": \"\"}, {\"week\": 10, \"wodId\": \"wod-1\", \"dayIdx\": 1, \"session\": \"gym\", \"wodName\": \"WOD dag 1\", \"format\": \"AMRAP\", \"totalReps\": \"1390\", \"rx\": false, \"date\": \"\"}]", "app-currentWeek": "11", "app-bodyweightLog": "[{\"date\": \"2026-06-30\", \"week\": 11, \"kg\": 75}]", "app-nutritionTargets": "{\"kcal\": 2370, \"protein\": 163, \"carb\": 270, \"fat\": 74, \"bodyweight\": 75, \"age\": 43, \"height\": 175, \"activityMult\": 1.6}"}</script>
+<script id="seed-data" type="application/json">{"WEEK_DATA": [{"day": "Mandag", "dateLabel": "Hyrox: Squat & Lunge", "intensity": "high", "gym": {"warmup": "05:30 · Hyrox squat/lunge styrke · 60 min total", "exercises": [{"id": "g0-0", "name": "Back Squat", "sets": 4, "reps": 6, "note": "Base for løb & wall balls", "startWeight": 80, "alt": ["Front Squat", "Goblet Squat", "Leg Press"]}, {"id": "g0-1", "name": "Front Rack Walking Lunges (Bar)", "sets": 3, "reps": 12, "note": "Pr. ben · Sandbag Lunges-styrke", "startWeight": 40, "alt": ["DB Walking Lunges", "Bulgarian Split Squat", "Reverse Lunges"]}, {"id": "g0-2", "name": "Bulgarian Split Squat (DB)", "sets": 3, "reps": 10, "note": "Pr. ben", "startWeight": 20, "alt": ["Walking Lunges", "Step-ups", "Goblet Squat"]}], "core": {"label": "MAVE – TABATA (8 runder × 20s arbejde/10s pause)", "format": "Tabata", "rounds": 8, "restBetween": "20s/10s", "exercises": [{"name": "Plank Hold", "duration": "20 sek", "note": ""}]}, "wod": {"id": "wod-0", "name": "MANDAG WOD", "format": "ForTime", "desc": "250m Løb · 15 KB Goblet Squats (24 kg)", "rounds": "4 runder", "timeCap": "12 min", "movements": ["Løb", "KB Goblet Squats"], "wodAlts": ["Løb → Romaskine 250m", "KB Goblet Squat → Bar Front Squat let"]}}, "home": {"warmup": "Hjemmetræning · Bar + KB · Squat/lunge fokus", "exercises": [{"id": "h0-0", "name": "Back Squat – Bar", "sets": 4, "reps": 6, "note": "", "startWeight": 80, "alt": ["Goblet Squat 2×KB", "Bulgarian Split Squat"]}, {"id": "h0-1", "name": "Front Rack Lunges – Bar", "sets": 3, "reps": 12, "note": "Pr. ben", "startWeight": 40, "alt": ["KB Walking Lunges", "Reverse Lunges"]}, {"id": "h0-2", "name": "Bulgarian Split Squat (KB)", "sets": 3, "reps": 10, "note": "Pr. ben · 1×24 kg", "startWeight": 24, "alt": ["Walking Lunges", "Step-ups"]}], "core": {"label": "MAVE – TABATA (8 runder × 20s arbejde/10s pause)", "format": "Tabata", "rounds": 8, "restBetween": "20s/10s", "exercises": [{"name": "Plank Hold", "duration": "20 sek", "note": ""}]}, "wod": {"id": "hwod-0", "name": "HJEMME WOD – MANDAG", "format": "ForTime", "desc": "250m Løb (udenfor) · 15 KB Goblet Squats (24 kg)", "rounds": "4 runder", "timeCap": "12 min", "movements": ["Løb", "KB Goblet Squats"], "wodAlts": ["KB vægt → juster efter dagsform"]}}}, {"day": "Tirsdag", "dateLabel": "Restitution", "intensity": "rest", "gym": {"warmup": null, "exercises": [], "core": {"label": "MAVE – HIIT (3 runder, reps)", "format": "HIIT", "rounds": 3, "restBetween": "× 3 runder", "exercises": [{"name": "Ab-mat Situps", "duration": "15 reps", "note": ""}, {"name": "Russian Twists", "duration": "15 reps", "note": ""}, {"name": "Leg Raises", "duration": "12 reps", "note": ""}]}, "wod": null}, "home": null}, {"day": "Onsdag", "dateLabel": "Hyrox: Pull & Engine", "intensity": "low", "gym": {"warmup": "05:30 · Hyrox pull/hinge + engine · 60 min total", "exercises": [{"id": "g2-0", "name": "Deadlift", "sets": 4, "reps": 6, "note": "Base for sled pull & carries", "startWeight": 90, "alt": ["RDL", "Trap Bar Deadlift", "Rack Pull"]}, {"id": "g2-1", "name": "Farmers Carry (tung)", "sets": 4, "reps": 0, "note": "40m pr. sæt", "startWeight": 32, "alt": ["Suitcase Carry", "Sandbag Carry"]}, {"id": "g2-2", "name": "Bent-over Row", "sets": 3, "reps": 10, "note": "", "startWeight": 60, "alt": ["Pendlay Row", "Cable Row", "DB Row"]}], "core": {"label": "MAVE – TABATA (8 runder × 20s arbejde/10s pause)", "format": "Tabata", "rounds": 8, "restBetween": "20s/10s", "exercises": [{"name": "Hollow Body Hold", "duration": "20 sek", "note": ""}]}, "wod": {"id": "wod-2", "name": "ONSDAG WOD", "format": "ForTime", "desc": "300m Romaskine · 15 KB Swings (24 kg)", "rounds": "3 runder", "timeCap": "12 min", "movements": ["Romaskine", "KB Swings"], "wodAlts": ["Romaskine → SkiErg eller Bike"]}}, "home": {"warmup": "Hjemmetræning · Bar + KB · Pull/hinge + engine", "exercises": [{"id": "h2-0", "name": "Deadlift – Bar", "sets": 4, "reps": 6, "note": "", "startWeight": 90, "alt": ["KB RDL", "Single-leg DL"]}, {"id": "h2-1", "name": "Farmers Carry (KB)", "sets": 4, "reps": 0, "note": "40m pr. sæt · 2×24 kg", "startWeight": 24, "alt": ["Suitcase Carry"]}, {"id": "h2-2", "name": "KB Renegade Row", "sets": 3, "reps": 10, "note": "Pr. side", "startWeight": 16, "alt": ["Bar Row", "Ring Row"]}], "core": {"label": "MAVE – TABATA (8 runder × 20s arbejde/10s pause)", "format": "Tabata", "rounds": 8, "restBetween": "20s/10s", "exercises": [{"name": "Hollow Body Hold", "duration": "20 sek", "note": ""}]}, "wod": {"id": "hwod-2", "name": "HJEMME WOD – ONSDAG", "format": "ForTime", "desc": "300m Løb (udenfor) · 15 KB Swings (24 kg)", "rounds": "3 runder", "timeCap": "12 min", "movements": ["Løb", "KB Swings"], "wodAlts": ["Løb → Jump Rope 300 reps"]}}}, {"day": "Torsdag", "dateLabel": "Restitution", "intensity": "rest", "gym": {"warmup": null, "exercises": [], "core": {"label": "MAVE – HIIT (3 runder, reps)", "format": "HIIT", "rounds": 3, "restBetween": "× 3 runder", "exercises": [{"name": "Ab-mat Situps", "duration": "20 reps", "note": ""}, {"name": "V-ups", "duration": "15 reps", "note": ""}]}, "wod": null}, "home": null}, {"day": "Fredag", "dateLabel": "Hyrox: Press & Carry", "intensity": "high", "gym": {"warmup": "05:30 · Hyrox press/carry/lunge · 60 min total", "exercises": [{"id": "g4-0", "name": "Push Press", "sets": 4, "reps": 5, "note": "Base for wall balls", "startWeight": 55, "alt": ["Thruster", "Push Jerk", "Strict Press"]}, {"id": "g4-1", "name": "Front Rack Lunges (Bar)", "sets": 3, "reps": 12, "note": "Pr. ben", "startWeight": 40, "alt": ["Sandbag Lunges", "DB Lunges"]}, {"id": "g4-2", "name": "Suitcase Carry (KB)", "sets": 3, "reps": 0, "note": "40m pr. side", "startWeight": 24, "alt": ["Farmers Carry", "DB Carry"]}], "core": {"label": "MAVE – TABATA (8 runder × 20s arbejde/10s pause)", "format": "Tabata", "rounds": 8, "restBetween": "20s/10s", "exercises": [{"name": "Side Plank (skift side hver runde)", "duration": "20 sek", "note": ""}]}, "wod": {"id": "wod-4", "name": "FREDAG WOD", "format": "AMRAP", "desc": "10 Thrusters (40 kg) · 200m Løb", "duration": "12 min", "movements": ["Thrusters", "Løb"], "wodAlts": ["Thrusters → let vægt", "Løb → Romaskine 200m"]}}, "home": {"warmup": "Hjemmetræning · Bar + KB · Press/carry/lunge", "exercises": [{"id": "h4-0", "name": "Push Press – Bar", "sets": 4, "reps": 5, "note": "", "startWeight": 55, "alt": ["KB Thruster", "DB Push Press"]}, {"id": "h4-1", "name": "Front Rack Lunges – Bar", "sets": 3, "reps": 12, "note": "Pr. ben", "startWeight": 40, "alt": ["KB Lunges"]}, {"id": "h4-2", "name": "Suitcase Carry (KB)", "sets": 3, "reps": 0, "note": "40m pr. side · 24 kg", "startWeight": 24, "alt": ["Farmers Carry"]}], "core": {"label": "MAVE – TABATA (8 runder × 20s arbejde/10s pause)", "format": "Tabata", "rounds": 8, "restBetween": "20s/10s", "exercises": [{"name": "Side Plank (skift side hver runde)", "duration": "20 sek", "note": ""}]}, "wod": {"id": "hwod-4", "name": "HJEMME WOD – FREDAG", "format": "AMRAP", "desc": "10 KB Thrusters (2×16 kg) · 200m Løb (udenfor)", "duration": "12 min", "movements": ["KB Thrusters", "Løb"], "wodAlts": ["Løb → Jump Rope 150 reps"]}}}, {"day": "Lørdag", "dateLabel": "Hyrox mini-simulation (60 min)", "intensity": "hyrox", "gym": {"warmup": "Hyrox mini-simulation · halve distancer for at holde 60 min", "exercises": [], "core": {"label": "MAVE – HIIT (2 runder, reps)", "format": "HIIT", "rounds": 2, "restBetween": "× 2 runder", "exercises": [{"name": "Sit-ups", "duration": "20 reps", "note": ""}, {"name": "Leg Raises", "duration": "15 reps", "note": ""}]}, "wod": {"id": "wod-5", "name": "HYROX MINI TOTAL TID", "format": "ForTime", "desc": "Samlet tid for skaleret race simulation (halve distancer, 16 stationer)", "rounds": "8 runder (løb + station)", "timeCap": "55 min", "movements": ["SkiErg", "Sled Push", "Sled Pull", "Burpee Broad Jump", "Rowing", "Farmers Carry", "Sandbag Lunges", "Wall Balls"], "wodAlts": ["Sled Push → Farmers Carry ekstra", "Sandbag Lunges → KB Goblet Lunges"]}, "hyrox": [{"name": "Seg 1: Løb 500m", "detail": "Tempo pace"}, {"name": "Station 1: SkiErg", "detail": "500m"}, {"name": "Seg 2: Løb 500m", "detail": ""}, {"name": "Station 2: Sled Push", "detail": "25m · +102 kg"}, {"name": "Seg 3: Løb 500m", "detail": ""}, {"name": "Station 3: Sled Pull", "detail": "25m · +78 kg"}, {"name": "Seg 4: Løb 500m", "detail": ""}, {"name": "Station 4: Burpee Broad Jump", "detail": "40m"}, {"name": "Seg 5: Løb 500m", "detail": ""}, {"name": "Station 5: Rowing", "detail": "500m"}, {"name": "Seg 6: Løb 500m", "detail": ""}, {"name": "Station 6: Farmers Carry", "detail": "100m · 2×24 kg"}, {"name": "Seg 7: Løb 500m", "detail": ""}, {"name": "Station 7: Sandbag Lunges", "detail": "50m · 20 kg"}, {"name": "Seg 8: Løb 500m", "detail": ""}, {"name": "Station 8: Wall Balls", "detail": "50 reps · 9 kg"}]}, "home": {"warmup": "Hjemme Hyrox mini-simulation · Bar + KB + DB + løb udenfor · halve distancer", "exercises": [], "core": {"label": "MAVE – HIIT (2 runder, reps)", "format": "HIIT", "rounds": 2, "restBetween": "× 2 runder", "exercises": [{"name": "Sit-ups", "duration": "20 reps", "note": ""}, {"name": "Leg Raises", "duration": "15 reps", "note": ""}]}, "wod": {"id": "hwod-5", "name": "HJEMME HYROX MINI TOTAL TID", "format": "ForTime", "desc": "Samlet tid for hjemme skaleret race simulation (halve distancer, løb bevaret mellem hver station)", "rounds": "8 runder (løb + station)", "timeCap": "55 min", "movements": ["Løb", "Jump Rope", "Farmers Carry", "Burpee Broad Jump", "Vægtgang", "Lunges", "Thrusters"], "wodAlts": ["Jump Rope → Double Unders hvis du kan", "KB vægt → juster efter dagsform"]}, "hyrox": [{"name": "Seg 1: Løb 500m", "detail": "Udenfor"}, {"name": "Station 1: Jump Rope", "detail": "150 reps · SkiErg-erstatning"}, {"name": "Seg 2: Løb 500m", "detail": "Udenfor"}, {"name": "Station 2: Tung Farmers Carry", "detail": "25m · 2×24 kg KB · Sled Push-erstatning"}, {"name": "Seg 3: Løb 500m", "detail": "Udenfor"}, {"name": "Station 3: Baglæns Vægtgang", "detail": "25m baglæns · 2×20 kg KB · Sled Pull-erstatning"}, {"name": "Seg 4: Løb 500m", "detail": "Udenfor"}, {"name": "Station 4: Burpee Broad Jump", "detail": "40m"}, {"name": "Seg 5: Løb 500m", "detail": "Udenfor"}, {"name": "Station 5: Jump Rope", "detail": "500 reps · Rowing-erstatning"}, {"name": "Seg 6: Løb 500m", "detail": "Udenfor"}, {"name": "Station 6: Farmers Carry", "detail": "100m · 2×24 kg KB"}, {"name": "Seg 7: Løb 500m", "detail": "Udenfor"}, {"name": "Station 7: Bar Front Rack Lunges", "detail": "50m · 20 kg bar"}, {"name": "Seg 8: Løb 500m", "detail": "Udenfor"}, {"name": "Station 8: DB/KB Thrusters", "detail": "50 reps · 22.5 kg DB eller 16 kg KB"}]}}, {"day": "Søndag", "dateLabel": "CrossFit dag + Meal prep", "intensity": "high", "gym": {"warmup": "05:30 · Klassisk CrossFit · 60 min total · Efter træning: meal prep til hele ugen (~30 min)", "exercises": [{"id": "g1-0", "name": "Push Press", "sets": 4, "reps": 5, "note": "", "startWeight": 50, "alt": ["Strict Press", "Push Jerk", "DB Push Press"]}], "core": {"label": "MAVE – HIIT (3 runder, reps)", "format": "HIIT", "rounds": 3, "restBetween": "× 3 runder", "exercises": [{"name": "Ab-mat Situps", "duration": "15 reps", "note": ""}, {"name": "Russian Twists", "duration": "15 reps", "note": ""}, {"name": "Leg Raises", "duration": "12 reps", "note": ""}]}, "wod": {"id": "wod-1", "name": "SØNDAG WOD – CROSSFIT", "format": "AMRAP", "desc": "10 Pull-ups · 15 Push-ups · 20 Air Squats", "duration": "12 min", "movements": ["Pull-ups", "Push-ups", "Air Squats"], "wodAlts": ["Pull-ups → Banded eller Ring Rows", "Push-ups → Knæ push-ups"]}}, "home": {"warmup": "Hjemmetræning · Bar + Bodyweight · CrossFit stil · Efter træning: meal prep til hele ugen (~30 min)", "exercises": [{"id": "h1-0", "name": "Push Press – Bar", "sets": 4, "reps": 5, "note": "", "startWeight": 50, "alt": ["KB Press", "DB Push Press"]}], "core": {"label": "MAVE – HIIT (3 runder, reps)", "format": "HIIT", "rounds": 3, "restBetween": "× 3 runder", "exercises": [{"name": "Ab-mat Situps", "duration": "15 reps", "note": ""}, {"name": "Russian Twists", "duration": "15 reps", "note": ""}, {"name": "Leg Raises", "duration": "12 reps", "note": ""}]}, "wod": {"id": "hwod-1", "name": "HJEMME WOD – SØNDAG", "format": "AMRAP", "desc": "10 Diamond Push-ups · 15 KB Swings (24 kg) · 20 Air Squats", "duration": "12 min", "movements": ["Diamond Push-ups", "KB Swings", "Air Squats"], "wodAlts": ["Push-ups → Knæ push-ups"]}}}], "RECIPES": [{"id": "r-morgen", "group": null, "emoji": "🌅", "title": "Overnight Oats med Proteinpulver", "kcal": 545, "protein": 47, "carbs": 75, "fat": 9, "ingredients": ["55g havregryn (tørvægt)", "150g skyr naturel", "25g proteinpulver (vanilje/neutral)", "100ml mælk (halvfed)", "Topping: 1 banan eller 30g rosiner", "Kanel"], "instructions": ["Aftenen før: hæld havregryn i en beholder med låg.", "Tilsæt skyr, mælk og proteinpulver. Rør grundigt.", "Drys kanel over og rør igen.", "Sæt låg på og køl natten over (min. 6 timer).", "Om morgenen: top med banan eller rosiner og spis koldt."], "prepNote": "5 min aftenen før · spises koldt efter isbad"}, {"id": "r-frokost", "group": "frokost", "emoji": "☀️", "title": "Kylling & Æggehvide, Ris & Grøntsager", "kcal": 525, "protein": 43, "carbs": 57, "fat": 19, "ingredients": ["90g kyllingebryst", "180g æggehvide (flydende, fra karton)", "55g jasminris (tørvægt)", "200g blandede grøntsager (broccoli, gulerødder, peberfrugt)", "1 spsk olivenolie", "Hvidløg, paprika, citron, salt/peber", "Valgfrit: soja/chili sauce"], "instructions": ["Skyl 385g ris og kog i 770ml vand ved svag varme i 12 min. Hvil 5 min.", "Krydr 630g kyllingebryst med paprika, hvidløgspulver, salt og peber.", "Steg kyllingen i hold, 4–5 min pr. side til 75°C kernetemp. Hvil 3 min, skær i skiver.", "Rør 1260ml æggehvide i en pande ved svag-medium varme til den er gennemstegt (som scrambled æg), ca. 5–6 min. Krydr let.", "Wok 1400g grøntsager i hold 3–4 min ved høj varme – de skal have bid.", "Bland ris, kylling, æggehvide og grøntsager i en stor skål. Pres citron over.", "Fordel i 7 portionsbøtter/madkasser."], "prepNote": "~35 min samlet (7 portioner) · holdbar 3 dage i køleskab"}, {"id": "r-frokost-2", "group": "frokost", "emoji": "🌾", "title": "Kylling & Æggehvide, Bulgur & Grøntsager", "kcal": 522, "protein": 44, "carbs": 56, "fat": 18, "ingredients": ["90g kyllingebryst", "180g æggehvide (flydende, fra karton)", "55g bulgur (tørvægt)", "200g grøntsager (courgette, peberfrugt, rødløg)", "1 spsk olivenolie", "Spidskommen, paprika, hvidløgspulver, salt/peber", "Citron"], "instructions": ["Kog 385g bulgur i 840ml vand 10–12 min. Hvil 5 min med låg på.", "Krydr 630g kyllingebryst med spidskommen, paprika og hvidløgspulver.", "Steg kyllingen i hold, 4–5 min pr. side til 75°C kernetemp. Hvil 3 min, skær i skiver.", "Rør 1260ml æggehvide i en pande ved svag-medium varme til den er gennemstegt, ca. 5–6 min. Krydr let.", "Wok 1400g grøntsager i hold 3–4 min ved høj varme.", "Bland bulgur, kylling, æggehvide og grøntsager i en stor skål. Pres citron over.", "Fordel i 7 portionsbøtter/madkasser."], "prepNote": "~35 min samlet (7 portioner) · holdbar 3 dage i køleskab · kylling-alternativ til risbowlen"}, {"id": "r-frokost-3", "group": "frokost", "emoji": "🍠", "title": "Kylling & Æggehvide, Sødkartoffel & Grøntsager", "kcal": 526, "protein": 43, "carbs": 58, "fat": 18, "ingredients": ["90g kyllingebryst", "180g æggehvide (flydende, fra karton)", "200g sødkartoffel", "200g grøntsager (broccoli, gulerødder)", "1 spsk olivenolie", "Paprika, timian, hvidløgspulver, salt/peber"], "instructions": ["Skær 1400g sødkartoffel i tern, fordel på plader og bag ved 200°C i 20–25 min med 7 spsk olivenolie.", "Krydr 630g kyllingebryst med paprika, timian og hvidløgspulver.", "Steg kyllingen i hold, 4–5 min pr. side til 75°C kernetemp. Hvil 3 min, skær i skiver.", "Rør 1260ml æggehvide i en pande ved svag-medium varme til den er gennemstegt, ca. 5–6 min. Krydr let.", "Dampkog eller wok 1400g grøntsager i hold 4–5 min.", "Bland sødkartoffel, kylling, æggehvide og grøntsager i en stor skål.", "Fordel i 7 portionsbøtter/madkasser."], "prepNote": "~40 min samlet (7 portioner) · holdbar 3 dage i køleskab · kylling-alternativ til risbowlen"}, {"id": "r-snack", "group": null, "emoji": "🥛", "title": "Skyr Beholder – Søndagsprep", "kcal": 333, "protein": 27, "carbs": 54, "fat": 2, "ingredients": ["200g skyr naturel", "30g havregryn", "Topping: 30g rosiner eller 1 banan (tilsættes dagligt)"], "instructions": ["Fordel skyr i beholdere (400ml hver), 2/dag i 7 dage.", "Tilsæt havregryn i hver beholder.", "Køl – holdbar hele ugen.", "Tilsæt topping frisk hver dag."], "prepNote": "10 min søndag · 2 beholdere/dag · topping tilsættes frisk"}], "SHOPPING": [{"category": "🌅 Morgenmad", "color": "var(--orange)", "items": [{"name": "Havregryn", "qty": "385g"}, {"name": "Skyr naturel", "qty": "1.1 kg"}, {"name": "Proteinpulver", "qty": "175g (~6 scoops)"}, {"name": "Mælk (halvfed)", "qty": "700ml"}, {"name": "Bananer", "qty": "4 stk"}, {"name": "Rosiner", "qty": "90g"}]}, {"category": "☀️ Frokost", "color": "#e94560", "items": [{"name": "Kyllingebryst", "qty": "630g"}, {"name": "Æggehvide (flydende, karton)", "qty": "1.3L"}, {"name": "Jasminris", "qty": "385g"}, {"name": "Broccoli", "qty": "500g"}, {"name": "Peberfrugt", "qty": "500g"}, {"name": "Gulerødder", "qty": "400g"}, {"name": "Citroner", "qty": "3 stk"}, {"name": "Olivenolie", "qty": "hvis mangler"}, {"name": "Soja/chili sauce", "qty": "1 flaske"}]}, {"category": "🥛 Snack (14 beholdere)", "color": "var(--teal)", "items": [{"name": "Skyr naturel", "qty": "2.8 kg"}, {"name": "Havregryn", "qty": "420g"}, {"name": "Bananer", "qty": "7 stk"}, {"name": "Rosiner", "qty": "420g"}]}, {"category": "💊 Kosttilskud", "color": "var(--purple)", "items": [{"name": "Fiskeolie", "qty": "check beholdning"}, {"name": "Kreatin", "qty": "check beholdning"}, {"name": "Elektrolytter", "qty": "check beholdning"}, {"name": "Zink", "qty": "check beholdning"}]}], "SUPPLEMENTS": ["🐟 Fiskeolie × 2 – til morgenmad", "⚡ Kreatin × 2 scoops – i vandflasken, pre-træning", "🧂 Elektrolytter – pre-træning", "🌙 Zink – før søvn"], "NUTRITION_TARGETS_DEFAULT": {"kcal": 2350, "protein": 163, "carb": 260, "fat": 73, "bodyweight": 74, "age": 43, "height": 173, "activityMult": 1.6}, "WEEK_ANCHOR": {"cw": 1, "calWeek": 32, "year": 2026}, "MONTH_VERSION": "2026-08-hyrox-focus-v2"}</script>
+<script>
+// ════════════════════════════════════════
+// SEED DATA & STATE
+// ════════════════════════════════════════
+const SEED = JSON.parse(document.getElementById('seed-data').textContent);
+
+function load(k,d){try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v);return d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+// New training block: when the month/focus changes, replace the program template, recipes, shopping
+// list, nutrition targets and week counter cleanly — but keep your personal history (bodyweight log,
+// WOD history, daily intake log) since those remain valid records across training blocks.
+const MONTH_VERSION = SEED.MONTH_VERSION || 'default';
+if(load('app-monthVersion', null) !== MONTH_VERSION){
+  save('app-program', SEED.WEEK_DATA);
+  save('app-recipes', SEED.RECIPES);
+  save('app-shopping', SEED.SHOPPING);
+  save('app-supplements', SEED.SUPPLEMENTS);
+  save('app-nutritionTargets', SEED.NUTRITION_TARGETS_DEFAULT);
+  save('app-currentWeek', SEED.WEEK_ANCHOR.cw);
+  save('app-weekAnchor', SEED.WEEK_ANCHOR);
+  save('app-monthVersion', MONTH_VERSION);
+  save('app-selectedLunch', null);
+}
+
+let PROGRAM = load('app-program', null);
+if(!PROGRAM){ PROGRAM = SEED.WEEK_DATA; save('app-program', PROGRAM); }
+// Migration: ensure Lørdag (index 5) has a home Hyrox session, even for previously-saved programs
+if(PROGRAM[5] && !PROGRAM[5].home && SEED.WEEK_DATA[5] && SEED.WEEK_DATA[5].home){
+  PROGRAM[5].home = JSON.parse(JSON.stringify(SEED.WEEK_DATA[5].home));
+  save('app-program', PROGRAM);
+}
+let RECIPES = load('app-recipes', null);
+if(!RECIPES){ RECIPES = SEED.RECIPES; save('app-recipes', RECIPES); }
+// Migration: merge in any new default recipes (e.g. added lunch alternatives) that aren't present yet
+{
+  const existingIds = new Set(RECIPES.map(r=>r.id));
+  let changed = false;
+  SEED.RECIPES.forEach(r=>{ if(!existingIds.has(r.id)){ RECIPES.push(r); changed = true; } });
+  if(changed) save('app-recipes', RECIPES);
+}
+// Migration: lunch options must all be chicken and properly tagged as a group — replace any old non-chicken
+// lunch alternates with SEED's chicken versions, and ensure the group tag exists on all frokost-id recipes
+{
+  let changed = false;
+  RECIPES = RECIPES.map(r=>{
+    if(r.group === 'frokost' || (r.id && r.id.startsWith('r-frokost'))){
+      const seedMatch = SEED.RECIPES.find(sr=>sr.id === r.id);
+      const isChicken = /kylling/i.test(r.title||'') || /kylling/i.test((r.ingredients||[]).join(' '));
+      if(seedMatch && !isChicken){ changed = true; return seedMatch; }
+      if(r.group !== 'frokost'){ changed = true; return {...r, group:'frokost'}; }
+    }
+    return r;
+  });
+  if(changed) save('app-recipes', RECIPES);
+}
+let SHOPPING = load('app-shopping', null);
+if(!SHOPPING){ SHOPPING = SEED.SHOPPING; save('app-shopping', SHOPPING); }
+let SUPPLEMENTS = load('app-supplements', null);
+if(!SUPPLEMENTS){ SUPPLEMENTS = SEED.SUPPLEMENTS; save('app-supplements', SUPPLEMENTS); }
+
+// Migration: sync desc/timeCap/duration/rounds from SEED for WODs the user hasn't renamed
+// (skipped if a custom edit already changed the name away from the default, to avoid overwriting your own edits)
+{
+  let changed = false;
+  PROGRAM.forEach((day,di)=>{
+    ['gym','home'].forEach(session=>{
+      const s = day[session]; const seedS = SEED.WEEK_DATA[di] && SEED.WEEK_DATA[di][session];
+      if(s && s.wod && seedS && seedS.wod && s.wod.id === seedS.wod.id && s.wod.name === seedS.wod.name){
+        ['desc','timeCap','duration','rounds'].forEach(field=>{
+          if(s.wod[field] !== seedS.wod[field]){ s.wod[field] = seedS.wod[field]; changed = true; }
+        });
+      }
+    });
+  });
+  if(changed) save('app-program', PROGRAM);
+}
+
+// One-time bootstrap: apply Week 11 real logged data (from your export) on first run only
+(function bootstrapWeek11(){
+  if(load('app-bootstrapped-w11', false)) return;
+  try{
+    const seedEl = document.getElementById('w11-seed');
+    if(seedEl){
+      const seed = JSON.parse(seedEl.textContent);
+      Object.entries(seed).forEach(([k,v])=>{ if(localStorage.getItem(k)==null) localStorage.setItem(k, v); });
+    }
+  }catch(e){}
+  save('app-bootstrapped-w11', true);
+})();
+
+let CW = load('app-currentWeek', SEED.WEEK_ANCHOR.cw);
+let NUTRITION_TARGETS = load('app-nutritionTargets', SEED.NUTRITION_TARGETS_DEFAULT);
+
+function weekLabel(w){
+  if(w === undefined) w = CW;
+  const anchor = load('app-weekAnchor', SEED.WEEK_ANCHOR);
+  let calWeek = anchor.calWeek + (w - anchor.cw);
+  while(calWeek > 52) calWeek -= 52;
+  while(calWeek < 1) calWeek += 52;
+  return 'Uge ' + calWeek;
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display='block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>{t.style.display='none';}, 2200);
+}
+
+function chkSvg(){return `<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#00c9a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
+function ytUrl(q){return `https://www.youtube.com/results?search_query=${encodeURIComponent(q+' teknik exercise tutorial')}`;}
+function ytBtn(name){return `<a class="yt-btn" href="${ytUrl(name)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ YT</a>`;}
+
+// ════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.getElementById('nav-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='wod') renderWodPage();
+  if(id==='data') renderDataPage();
+}
+
+// ════════════════════════════════════════
+// WEEK NAVIGATION
+// ════════════════════════════════════════
+function changeWeek(delta){
+  const newWeek = CW + delta;
+  if(newWeek < 1) return;
+  CW = newWeek;
+  save('app-currentWeek', CW);
+  renderDays();
+  toast(weekLabel());
+}
+
+// ════════════════════════════════════════
+// PROGRESSION
+// ════════════════════════════════════════
+function findPrevWeight(exId){
+  for(let w = CW - 1; w >= Math.max(1, CW-8); w--){
+    const v = load(`w${w}-${exId}`, null);
+    if(v !== null && v !== '' && !isNaN(parseFloat(v))) return {week:w, val:parseFloat(v)};
+  }
+  return null;
+}
+function suggestedWeight(prev){
+  const raw = prev * 1.025;
+  let rounded = Math.round(raw / 2.5) * 2.5;
+  if(rounded <= prev) rounded = prev + 2.5; // never suggest the same or less than last week
+  return rounded;
+}
+function findPrevReps(exId, prefix){
+  prefix = prefix || 'w';
+  for(let w = CW - 1; w >= Math.max(1, CW-8); w--){
+    const v = load(`${prefix}${w}-${exId}`, null);
+    if(v !== null && v !== '' && !isNaN(parseInt(v))) return {week:w, val:parseInt(v)};
+  }
+  return null;
+}
+function suggestedReps(prev){
+  return prev + 1; // always at least +1 rep vs last logged week
+}
+
+// ════════════════════════════════════════
+// RENDER: DAYS
+// ════════════════════════════════════════
+function intensityBadge(intensity){
+  const map = {
+    high:{label:'HIGH', bg:'rgba(240,125,42,0.15)', color:'var(--orange)'},
+    low:{label:'LOW', bg:'rgba(58,142,245,0.15)', color:'var(--blue)'},
+    rest:{label:'REST', bg:'rgba(0,201,167,0.15)', color:'var(--teal)'},
+    hyrox:{label:'HYROX', bg:'rgba(245,197,66,0.15)', color:'var(--gold)'},
+  };
+  const m = map[intensity] || map.rest;
+  return `<span class="type-tag" style="background:${m.bg};color:${m.color}">${m.label}</span>`;
+}
+
+function renderHeaderStats(){
+  const el = document.getElementById('header-stats');
+  el.innerHTML = `<div class="stat-pill">Vægt: <strong>${NUTRITION_TARGETS.bodyweight} kg</strong></div>
+    <div class="stat-pill">Alder: <strong>${NUTRITION_TARGETS.age} år</strong></div>
+    <div class="stat-pill">Mål: <strong>${NUTRITION_TARGETS.kcal} kcal</strong></div>`;
+  document.getElementById('week-pill').textContent = weekLabel().toUpperCase();
+}
+
+function buildExerciseHTML(ex, dayIdx, session, exIdx){
+  const exId = ex.id;
+  const wKey = `w${CW}-${exId}`;
+  const sdKey = `sd${CW}-${exId}`;
+  const loggedVal = load(wKey, '');
+  const sets = load(sdKey, {});
+  const mode = ex.noWeight ? 'reps' : 'weight';
+
+  let badgeHTML = '';
+  let suggested = null;
+  if(mode === 'weight'){
+    const prev = findPrevWeight(exId);
+    suggested = prev ? suggestedWeight(prev.val) : ex.startWeight;
+    if(prev){
+      badgeHTML = `<span class="prog-badge prog-up">↑ ${weekLabel(prev.week)}: ${prev.val}kg → ${suggested}kg</span>`;
+    } else if(ex.startWeight){
+      badgeHTML = `<span class="prog-badge prog-same">Udgangspunkt: ${ex.startWeight}kg</span>`;
+    }
+  } else {
+    const prev = findPrevReps(exId);
+    const baseline = ex.reps>0 ? ex.reps : null;
+    suggested = prev ? suggestedReps(prev.val) : baseline;
+    if(prev){
+      badgeHTML = `<span class="prog-badge prog-up">↑ ${weekLabel(prev.week)}: ${prev.val} reps → ${suggested} reps</span>`;
+    } else if(baseline){
+      badgeHTML = `<span class="prog-badge prog-same">Udgangspunkt: ${baseline} reps</span>`;
+    } else {
+      badgeHTML = `<span class="prog-badge prog-same">Log dine reps for progression</span>`;
+    }
+  }
+
+  // For weighted exercises, also track actual reps performed against the prescribed target
+  const repsKey = `rp${CW}-${exId}`;
+  const loggedReps = mode==='weight' ? load(repsKey, '') : '';
+  let repsTargetSuggested = null;
+  if(mode === 'weight'){
+    const prevReps = findPrevReps(exId, 'rp');
+    repsTargetSuggested = prevReps ? suggestedReps(prevReps.val) : (ex.reps>0 ? ex.reps : null);
+  }
+
+  const displayReps = mode==='reps' ? (loggedVal || (ex.reps>0?ex.reps:'max')) : (loggedReps || (ex.reps>0?ex.reps:'max'));
+  let setsHTML = '';
+  for(let s=0; s<ex.sets; s++){
+    const done = sets[s] || false;
+    setsHTML += `<div class="set-item"><div class="set-label">S${s+1}</div>
+      <button class="set-btn${done?' done':''}" onclick="toggleSet('${sdKey}',${s},${ex.sets})">
+        ${done?'<span class="chk">✓</span>':''}
+        <span class="reps">${displayReps}</span>
+        ${mode==='weight' && loggedVal?`<span class="wdisp">${loggedVal}kg</span>`:''}
+      </button></div>`;
+  }
+
+  const altHTML = (ex.alt && ex.alt.length) ? `<div class="alt-row">↔ Alternativer: ${ex.alt.map(a=>`<b>${a}</b>`).join(', ')}</div>` : '';
+
+  const inputRow = mode==='weight'
+    ? `<div class="weight-row">
+      <input class="w-input" type="number" step="2.5" placeholder="${suggested||''}" value="${loggedVal}" oninput="saveWeight('${wKey}',this.value)">
+      <span style="font-size:11px;color:var(--muted)">kg</span>
+      <input class="w-input" type="number" step="1" placeholder="${repsTargetSuggested||''}" value="${loggedReps}" oninput="saveWeight('${repsKey}',this.value)" style="width:70px">
+      <span style="font-size:11px;color:var(--muted)">reps opnået</span>
+      ${suggested?`<span class="prog-badge prog-same">Mål: ${suggested}kg${repsTargetSuggested?' × '+repsTargetSuggested+' reps':''}</span>`:''}
+    </div>`
+    : `<div class="weight-row">
+      <input class="w-input" type="number" step="1" placeholder="${suggested||''}" value="${loggedVal}" oninput="saveWeight('${wKey}',this.value)">
+      <span style="font-size:11px;color:var(--muted)">reps opnået</span>
+      ${suggested?`<span class="prog-badge prog-same">Mål: ${suggested} reps</span>`:''}
+    </div>`;
+
+  return `<div class="exercise-block">
+    <div class="exercise-top-row">
+      <div class="exercise-name-wrap">
+        <span class="exercise-name">${ex.name}</span>
+        ${badgeHTML}
+      </div>
+      <div class="btn-row">
+        ${ytBtn(ex.name)}
+        <button class="icon-btn" onclick="editExercise(${dayIdx},'${session}',${exIdx})">✏️</button>
+      </div>
+    </div>
+    ${ex.note?`<div class="exercise-note">${ex.note} · ${ex.sets}×${ex.reps>0?ex.reps:'max'}</div>`:`<div class="exercise-note">${ex.sets}×${ex.reps>0?ex.reps:'max'}</div>`}
+    ${altHTML}
+    <div class="sets-grid">${setsHTML}</div>
+    ${inputRow}
+  </div>`;
+}
+
+function buildCoreHTML(core, dayIdx, session){
+  if(!core) return '';
+  let items = '';
+  core.exercises.forEach((ex,ei)=>{
+    const ck = `core${CW}-${session}-${dayIdx}-${ei}`;
+    const done = load(ck, false);
+    items += `<div class="core-ex-row">
+      <div onclick="toggleCore('${ck}')" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer">
+        <div class="core-check${done?' done':''}">${done?chkSvg():''}</div>
+        <div style="min-width:0"><div style="font-size:13px;font-weight:600;color:${done?'var(--teal)':'#dde'}">${ex.name}</div>
+        <div style="font-size:10px;color:var(--muted)">${ex.duration||''}${ex.note?' · '+ex.note:''}</div></div>
+      </div>
+      ${ytBtn(ex.name)}
+    </div>`;
+  });
+  return `<div class="section-label">🔥 ${core.label}</div>
+    <div class="core-block">${items}</div>`;
+}
+
+function buildWodHTML(wod, dayIdx, session){
+  if(!wod) return '';
+  const hist = load('app-wodHistory', []);
+  const todayEntry = hist.find(h => h.week===CW && h.wodId===wod.id);
+  const fmtLabels = {AMRAP:'🔄 AMRAP', ForTime:'⏱ FOR TIME', EMOM:'📟 EMOM'};
+
+  let inputHTML = '';
+  if(wod.format === 'AMRAP'){
+    inputHTML = `<div class="wod-input-row">
+      <input class="wod-input" type="number" placeholder="Total reps" id="wi-reps-${wod.id}" value="${todayEntry?todayEntry.totalReps||'':''}">
+      <button class="rx-toggle${todayEntry&&todayEntry.rx?' on':''}" id="rx-${wod.id}" onclick="toggleWodRx('${wod.id}')">${todayEntry&&todayEntry.rx?'★ RX':'☆ RX'}</button>
+      <button class="save-wod-btn" onclick="saveWodResult('${wod.id}','${dayIdx}','${session}')">GEM</button>
+    </div>`;
+  } else if(wod.format === 'ForTime'){
+    inputHTML = `<div class="wod-input-row">
+      <input class="wod-input" type="text" placeholder="mm:ss" id="wi-time-${wod.id}" value="${todayEntry?todayEntry.time||'':''}">
+      <button class="rx-toggle${todayEntry&&todayEntry.rx?' on':''}" id="rx-${wod.id}" onclick="toggleWodRx('${wod.id}')">${todayEntry&&todayEntry.rx?'★ RX':'☆ RX'}</button>
+      <button class="save-wod-btn" onclick="saveWodResult('${wod.id}','${dayIdx}','${session}')">GEM</button>
+    </div>`;
+  } else if(wod.format === 'EMOM'){
+    inputHTML = `<div class="wod-input-row">
+      <input class="wod-input" type="text" placeholder="Resultat/runder" id="wi-emom-${wod.id}" value="${todayEntry?todayEntry.result||'':''}">
+      <button class="rx-toggle${todayEntry&&todayEntry.rx?' on':''}" id="rx-${wod.id}" onclick="toggleWodRx('${wod.id}')">${todayEntry&&todayEntry.rx?'★ RX':'☆ RX'}</button>
+      <button class="save-wod-btn" onclick="saveWodResult('${wod.id}','${dayIdx}','${session}')">GEM</button>
+    </div>`;
+  }
+
+  const altHTML = (wod.wodAlts && wod.wodAlts.length) ? `<div class="wod-alts"><div class="wod-alts-label">↔ ALTERNATIVER</div>
+    ${wod.wodAlts.map(a=>`<div class="wod-alt-item">→ ${a}</div>`).join('')}</div>` : '';
+
+  let metaBadges = '';
+  if(wod.timeCap) metaBadges += `<span class="wod-format" style="background:rgba(232,58,58,0.15);color:var(--red);margin-left:6px">⏳ TIME CAP: ${wod.timeCap}</span>`;
+  if(wod.duration) metaBadges += `<span class="wod-format" style="background:rgba(58,142,245,0.15);color:var(--blue);margin-left:6px">⏱ ${wod.duration}</span>`;
+  if(wod.rounds) metaBadges += `<span class="wod-format" style="background:rgba(0,201,167,0.15);color:var(--teal);margin-left:6px">🔁 ${wod.rounds}</span>`;
+
+  return `<div class="wod-block">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div class="wod-format">${fmtLabels[wod.format]||wod.format}</div>${metaBadges}
+        <div class="wod-title">${wod.name}</div>
+      </div>
+      <button class="icon-btn" onclick="editWod(${dayIdx},'${session}')">✏️</button>
+    </div>
+    <div class="wod-desc">${wod.desc}</div>
+    ${altHTML}
+    ${inputHTML}
+    ${todayEntry?`<div class="wod-saved">✓ Gemt for uge ${CW}</div>`:''}
+  </div>`;
+}
+
+function buildHyroxHTML(stations, dayIdx, session){
+  if(!stations) return '';
+  let rows = '';
+  stations.forEach((st,si)=>{
+    const key = `hx${CW}-${session}-${si}`;
+    const val = load(key, '');
+    rows += `<div class="hyrox-station">
+      <div><div class="hs-name">${st.name}</div><div class="hs-detail">${st.detail||''}</div></div>
+      <input class="hs-time-input" type="text" placeholder="mm:ss" value="${val}" oninput="save('${key}', this.value)">
+    </div>`;
+  });
+  return `<div class="section-label">🏁 HYROX STATIONER</div>
+    <div class="core-block" style="background:rgba(245,197,66,0.04);border-color:rgba(245,197,66,0.15)">${rows}</div>`;
+}
+
+function buildSessionPanel(sessionData, dayIdx, session){
+  if(!sessionData) return '';
+  let h = '';
+  if(sessionData.warmup) h += `<div style="padding:0 2px 8px;font-size:11px;color:var(--muted)">${sessionData.warmup}</div>`;
+  if(sessionData.exercises && sessionData.exercises.length){
+    h += `<div class="section-label">💪 ØVELSER</div>`;
+    sessionData.exercises.forEach((ex,ei)=>{ h += buildExerciseHTML(ex, dayIdx, session, ei); });
+  }
+  h += `<button class="add-btn" onclick="editExercise(${dayIdx},'${session}',-1)">+ Tilføj øvelse</button>`;
+  h += buildCoreHTML(sessionData.core, dayIdx, session);
+  if(sessionData.hyrox) h += buildHyroxHTML(sessionData.hyrox, dayIdx, session);
+  return h;
+}
+
+function renderDays(){
+  const c = document.getElementById('days-container');
+  c.innerHTML = '';
+  let totalSets = 0, doneSets = 0;
+
+  PROGRAM.forEach((day, di)=>{
+    const openKey = `dayopen-${di}`;
+    const isOpen = load(openKey, di===0);
+    const hasHome = !!day.home;
+    const sessionKey = `session-${di}`;
+    const activeSession = load(sessionKey, 'gym');
+
+    const card = document.createElement('div');
+    card.className = 'card' + (isOpen?' open':'');
+    card.id = `day-${di}`;
+
+    let body = '';
+    if(hasHome){
+      body += `<div class="session-tabs">
+        <div class="sess-tab${activeSession==='gym'?' active':''}" onclick="switchSession(${di},'gym')">🏋️ Gym</div>
+        <div class="sess-tab${activeSession==='home'?' active':''}" onclick="switchSession(${di},'home')">🏠 Hjemme</div>
+      </div>
+      <div class="session-panel${activeSession==='gym'?' active':''}" id="panel-${di}-gym">${buildSessionPanel(day.gym, di, 'gym')}</div>
+      <div class="session-panel${activeSession==='home'?' active':''}" id="panel-${di}-home">${buildSessionPanel(day.home, di, 'home')}</div>`;
+    } else {
+      body += buildSessionPanel(day.gym, di, 'gym');
+    }
+
+    card.innerHTML = `<div class="card-header" onclick="toggleDay(${di})">
+        <div class="day-badge" style="background:rgba(255,255,255,0.05)">${di+1}</div>
+        <div style="flex:1;min-width:0"><div class="day-title">${day.day.toUpperCase()}</div><div class="day-sub">${day.dateLabel}</div></div>
+        ${intensityBadge(day.intensity)}
+        <span class="chevron">▼</span>
+      </div>
+      <div class="card-body">${body}</div>`;
+    c.appendChild(card);
+  });
+
+  PROGRAM.forEach((day, di)=>{
+    if(day.home){
+      const gymPanel = document.getElementById(`panel-${di}-gym`);
+      const homePanel = document.getElementById(`panel-${di}-home`);
+      if(gymPanel && day.gym && day.gym.wod) gymPanel.innerHTML += buildWodHTML(day.gym.wod, di, 'gym');
+      if(homePanel && day.home && day.home.wod) homePanel.innerHTML += buildWodHTML(day.home.wod, di, 'home');
+    } else {
+      const cardBody = document.querySelector(`#day-${di} .card-body`);
+      if(cardBody && day.gym && day.gym.wod) cardBody.innerHTML += buildWodHTML(day.gym.wod, di, 'gym');
+    }
+  });
+
+  document.querySelectorAll('.set-btn').forEach(b=>{ totalSets++; if(b.classList.contains('done')) doneSets++; });
+  const pct = totalSets ? Math.round(doneSets/totalSets*100) : 0;
+  document.getElementById('prog-pct').textContent = pct+'%';
+  document.getElementById('prog-label').textContent = weekLabel()+' fremgang';
+  document.getElementById('prog-sub').textContent = doneSets+' / '+totalSets+' sæt gennemført';
+  const r = 21, circ = 2*Math.PI*r;
+  document.getElementById('prog-circle').style.strokeDashoffset = circ*(1-pct/100);
+
+  renderHeaderStats();
+}
+
+function toggleDay(i){
+  const el = document.getElementById('day-'+i);
+  el.classList.toggle('open');
+  save(`dayopen-${i}`, el.classList.contains('open'));
+}
+function switchSession(dayIdx, mode){
+  save(`session-${dayIdx}`, mode);
+  renderDays();
+  document.getElementById('day-'+dayIdx).classList.add('open');
+  save(`dayopen-${dayIdx}`, true);
+}
+function toggleSet(sdKey, idx, count){
+  const data = load(sdKey, {});
+  if(data[idx]) delete data[idx]; else data[idx] = true;
+  save(sdKey, data);
+  renderDays();
+}
+function saveWeight(wKey, val){ save(wKey, val); }
+function toggleCore(ck){ save(ck, !load(ck,false)); renderDays(); }
+
+// ════════════════════════════════════════
+// WOD SAVE / RX
+// ════════════════════════════════════════
+function toggleWodRx(wodId){
+  const btn = document.getElementById('rx-'+wodId);
+  const on = btn.classList.toggle('on');
+  btn.textContent = on ? '★ RX' : '☆ RX';
+}
+function saveWodResult(wodId, dayIdx, session){
+  const hist = load('app-wodHistory', []);
+  let entry = hist.find(h=>h.week===CW && h.wodId===wodId);
+  if(!entry){ entry = {week:CW, wodId, dayIdx:parseInt(dayIdx), session}; hist.push(entry); }
+  const day = PROGRAM[dayIdx];
+  const wod = day[session].wod;
+  entry.wodName = wod.name;
+  entry.format = wod.format;
+  entry.rx = document.getElementById('rx-'+wodId).classList.contains('on');
+  entry.date = new Date().toISOString().slice(0,10);
+  if(wod.format==='AMRAP') entry.totalReps = document.getElementById('wi-reps-'+wodId).value;
+  if(wod.format==='ForTime') entry.time = document.getElementById('wi-time-'+wodId).value;
+  if(wod.format==='EMOM') entry.result = document.getElementById('wi-emom-'+wodId).value;
+  save('app-wodHistory', hist);
+  toast('WOD gemt!');
+  renderDays();
+}
+
+// ════════════════════════════════════════
+// EDIT: EXERCISE
+// ════════════════════════════════════════
+function editExercise(dayIdx, session, exIdx){
+  const day = PROGRAM[dayIdx];
+  const isNew = exIdx === -1;
+  if(!day[session].exercises) day[session].exercises = [];
+  const ex = isNew ? {name:'',sets:4,reps:8,note:'',alt:[],startWeight:''} : day[session].exercises[exIdx];
+  openModal(`${isNew?'Tilføj':'Rediger'} øvelse`, `
+    <div class="modal-field"><label>Navn</label><input id="mf-name" value="${ex.name}"></div>
+    <div class="modal-field"><label>Sæt</label><input id="mf-sets" type="number" value="${ex.sets}"></div>
+    <div class="modal-field"><label>Reps (0 = max)</label><input id="mf-reps" type="number" value="${ex.reps}"></div>
+    <div class="modal-field"><label>Note</label><input id="mf-note" value="${ex.note||''}"></div>
+    <div class="modal-field"><label>Start-/nuværende vægt (kg, tomt = kropsvægt)</label><input id="mf-weight" type="number" value="${ex.startWeight||''}"></div>
+    <div class="modal-field"><label>Alternative øvelser (kommasepareret)</label><textarea id="mf-alt">${(ex.alt||[]).join(', ')}</textarea></div>
+  `, ()=>{
+    const name = document.getElementById('mf-name').value.trim();
+    if(!name){ toast('Navn mangler'); return; }
+    const newEx = {
+      id: isNew ? `custom-${Date.now()}` : ex.id,
+      name,
+      sets: parseInt(document.getElementById('mf-sets').value)||1,
+      reps: parseInt(document.getElementById('mf-reps').value)||0,
+      note: document.getElementById('mf-note').value,
+      startWeight: document.getElementById('mf-weight').value ? parseFloat(document.getElementById('mf-weight').value) : null,
+      noWeight: !document.getElementById('mf-weight').value,
+      alt: document.getElementById('mf-alt').value.split(',').map(s=>s.trim()).filter(Boolean),
+    };
+    if(isNew) day[session].exercises.push(newEx);
+    else day[session].exercises[exIdx] = newEx;
+    save('app-program', PROGRAM);
+    closeModal();
+    renderDays();
+    toast('Øvelse gemt');
+  }, isNew ? null : ()=>{
+    day[session].exercises.splice(exIdx,1);
+    save('app-program', PROGRAM);
+    closeModal();
+    renderDays();
+    toast('Øvelse slettet');
+  });
+}
+
+// ════════════════════════════════════════
+// EDIT: WOD
+// ════════════════════════════════════════
+function editWod(dayIdx, session){
+  const day = PROGRAM[dayIdx];
+  const wod = day[session].wod || {id:`wod-${dayIdx}-${session}-${Date.now()}`, name:'', format:'ForTime', desc:'', wodAlts:[], timeCap:'', duration:'', rounds:''};
+  openModal('Rediger WOD', `
+    <div class="modal-field"><label>Navn</label><input id="mf-name" value="${wod.name}"></div>
+    <div class="modal-field"><label>Format</label><select id="mf-format">
+      <option value="ForTime"${wod.format==='ForTime'?' selected':''}>For Time</option>
+      <option value="AMRAP"${wod.format==='AMRAP'?' selected':''}>AMRAP</option>
+      <option value="EMOM"${wod.format==='EMOM'?' selected':''}>EMOM</option>
+    </select></div>
+    <div class="modal-field"><label>Beskrivelse (øvelser/reps, uden tid)</label><textarea id="mf-desc">${wod.desc||''}</textarea></div>
+    <div class="modal-field"><label>Varighed — påkrævet for AMRAP/EMOM (fx "12 min")</label><input id="mf-duration" value="${wod.duration||''}"></div>
+    <div class="modal-field"><label>Time cap — påkrævet for For Time (fx "12 min")</label><input id="mf-cap" value="${wod.timeCap||''}"></div>
+    <div class="modal-field"><label>Runder — påkrævet for For Time (fx "3 runder")</label><input id="mf-rounds" value="${wod.rounds||''}"></div>
+    <div class="modal-field"><label>Alternativer (kommasepareret)</label><textarea id="mf-alts">${(wod.wodAlts||[]).join(', ')}</textarea></div>
+  `, ()=>{
+    const format = document.getElementById('mf-format').value;
+    const desc = document.getElementById('mf-desc').value;
+    const timeCap = document.getElementById('mf-cap').value.trim();
+    const duration = document.getElementById('mf-duration').value.trim();
+    const rounds = document.getElementById('mf-rounds').value.trim();
+    if((format === 'AMRAP' || format === 'EMOM') && !duration){
+      toast(format + ' skal have en varighed angivet');
+      return;
+    }
+    if(format === 'ForTime' && !timeCap){
+      toast('For Time skal have en time cap angivet');
+      return;
+    }
+    if(format === 'ForTime' && !rounds){
+      toast('For Time skal have runder angivet');
+      return;
+    }
+    day[session].wod = {
+      id: wod.id,
+      name: document.getElementById('mf-name').value.trim(),
+      format,
+      desc,
+      timeCap: format==='ForTime' ? timeCap : '',
+      duration: (format==='AMRAP'||format==='EMOM') ? duration : '',
+      rounds: format==='ForTime' ? rounds : '',
+      wodAlts: document.getElementById('mf-alts').value.split(',').map(s=>s.trim()).filter(Boolean),
+    };
+    save('app-program', PROGRAM);
+    closeModal();
+    renderDays();
+    toast('WOD gemt');
+  });
+}
+
+// ════════════════════════════════════════
+// MODAL SYSTEM
+// ════════════════════════════════════════
+function openModal(title, bodyHTML, onSave, onDelete){
+  const box = document.getElementById('modal-box');
+  box.innerHTML = `<div class="modal-title">${title}</div>${bodyHTML}
+    <div class="modal-btn-row">
+      <button class="secondary-btn" onclick="closeModal()">Annuller</button>
+      <button class="primary-btn" id="modal-save-btn">Gem</button>
+    </div>
+    ${onDelete ? '<button class="danger-btn" style="width:100%;margin-top:8px" id="modal-delete-btn">Slet</button>' : ''}`;
+  document.getElementById('modal-save-btn').onclick = onSave;
+  if(onDelete) document.getElementById('modal-delete-btn').onclick = onDelete;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('open'); }
+
+// ════════════════════════════════════════
+// RENDER: MAD
+// ════════════════════════════════════════
+function renderMad(){
+  document.getElementById('mad-sub').textContent = `~${NUTRITION_TARGETS.kcal} kcal/dag · ${NUTRITION_TARGETS.protein}g protein · ${NUTRITION_TARGETS.carb}g kulh · ${NUTRITION_TARGETS.fat}g fedt`;
+  const c = document.getElementById('recipes-container');
+  c.innerHTML = '';
+  let frokostRendered = false;
+  RECIPES.forEach((r, i)=>{
+    if(r.group === 'frokost'){
+      if(frokostRendered) return;
+      frokostRendered = true;
+      c.appendChild(buildFrokostCard());
+      return;
+    }
+    const openKey = `recipeopen-${r.id}`;
+    const isOpen = load(openKey, false);
+    const accent = ['var(--orange)','var(--red)','var(--teal)','var(--blue)','var(--purple)','var(--gold)'][i%6];
+    const el = document.createElement('div');
+    el.className = 'recipe-card';
+    el.innerHTML = `<div class="recipe-header" onclick="toggleRecipe('${r.id}')">
+        <span class="recipe-emoji">${r.emoji}</span>
+        <div style="flex:1;min-width:0"><div class="recipe-title">${r.title}</div><div class="recipe-macros">${r.kcal} kcal · ${r.protein}g protein</div></div>
+        <button class="icon-btn" onclick="event.stopPropagation();editRecipe(${i})">✏️</button>
+      </div>
+      <div style="display:${isOpen?'block':'none'};padding:0 16px 16px" id="rbody-${r.id}">
+        <div class="macro-pills">
+          <span class="macro-pill" style="background:rgba(240,125,42,0.15);color:var(--orange)">P: ${r.protein}g</span>
+          <span class="macro-pill" style="background:rgba(58,142,245,0.15);color:var(--blue)">K: ${r.carbs}g</span>
+          <span class="macro-pill" style="background:rgba(245,197,66,0.15);color:var(--gold)">F: ${r.fat}g</span>
+          <span class="macro-pill" style="background:rgba(0,201,167,0.15);color:var(--teal)">${r.kcal} kcal</span>
+        </div>
+        <div style="font-family:var(--font-display);font-size:10px;letter-spacing:3px;color:${accent};margin:12px 0 4px">INGREDIENSER</div>
+        ${r.ingredients.map(ing=>`<div class="ingredient-item"><span style="color:${accent};font-size:10px">●</span>${ing}</div>`).join('')}
+        <div style="font-family:var(--font-display);font-size:10px;letter-spacing:3px;color:${accent};margin:12px 0 6px">FREMGANGSMÅDE</div>
+        ${r.instructions.map((s,j)=>`<div class="step-item"><div class="step-num" style="background:${accent}22;border:1px solid ${accent}55;color:${accent}">${j+1}</div><div class="step-text">${s}</div></div>`).join('')}
+        ${r.prepNote?`<div class="prep-note" style="background:${accent}11;border:1px solid ${accent}33">${r.prepNote}</div>`:''}
+      </div>`;
+    c.appendChild(el);
+  });
+
+  const sc = document.getElementById('supp-container');
+  sc.innerHTML = SUPPLEMENTS.map((s,i)=>{
+    const key = `supp-${new Date().toISOString().slice(0,10)}-${i}`;
+    const done = load(key, false);
+    return `<div class="core-ex-row" onclick="toggleSupp(${i})" style="cursor:pointer;padding:8px 0">
+      <div class="core-check${done?' done':''}">${done?chkSvg():''}</div>
+      <div style="font-size:13px;color:${done?'var(--teal)':'#ccd'}">${s}</div>
+    </div>`;
+  }).join('');
+
+  renderShopping();
+}
+
+function buildFrokostCard(){
+  const options = RECIPES.filter(r=>r.group==='frokost');
+  let selectedId = load('app-selectedLunch', options[0].id);
+  if(!options.find(o=>o.id===selectedId)) selectedId = options[0].id;
+  const r = options.find(o=>o.id===selectedId);
+  const idx = RECIPES.findIndex(x=>x.id===r.id);
+  const openKey = 'recipeopen-frokost';
+  const isOpen = load(openKey, false);
+  const accent = 'var(--red)';
+  const el = document.createElement('div');
+  el.className = 'recipe-card';
+  el.innerHTML = `<div class="recipe-header" onclick="toggleRecipe('frokost')">
+      <span class="recipe-emoji">${r.emoji}</span>
+      <div style="flex:1;min-width:0">
+        <select id="lunch-select" onclick="event.stopPropagation()" onchange="selectLunch(this.value)"
+          style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;padding:5px 6px;margin-bottom:3px;width:100%;-webkit-appearance:none">
+          ${options.map(o=>`<option value="${o.id}"${o.id===selectedId?' selected':''}>${o.title}</option>`).join('')}
+        </select>
+        <div class="recipe-macros">${r.kcal} kcal · ${r.protein}g protein</div>
+      </div>
+      <button class="icon-btn" onclick="event.stopPropagation();editRecipe(${idx})">✏️</button>
+    </div>
+    <div style="display:${isOpen?'block':'none'};padding:0 16px 16px" id="rbody-frokost">
+      <div class="macro-pills">
+        <span class="macro-pill" style="background:rgba(240,125,42,0.15);color:var(--orange)">P: ${r.protein}g</span>
+        <span class="macro-pill" style="background:rgba(58,142,245,0.15);color:var(--blue)">K: ${r.carbs}g</span>
+        <span class="macro-pill" style="background:rgba(245,197,66,0.15);color:var(--gold)">F: ${r.fat}g</span>
+        <span class="macro-pill" style="background:rgba(0,201,167,0.15);color:var(--teal)">${r.kcal} kcal</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">🐔 Alle 3 frokost-valg er kyllingebaserede med samme kalorieunderskud — vælg i dropdownen ovenfor.</div>
+      <div style="font-family:var(--font-display);font-size:10px;letter-spacing:3px;color:${accent};margin:12px 0 4px">INGREDIENSER</div>
+      ${r.ingredients.map(ing=>`<div class="ingredient-item"><span style="color:${accent};font-size:10px">●</span>${ing}</div>`).join('')}
+      <div style="font-family:var(--font-display);font-size:10px;letter-spacing:3px;color:${accent};margin:12px 0 6px">FREMGANGSMÅDE</div>
+      ${r.instructions.map((s,j)=>`<div class="step-item"><div class="step-num" style="background:${accent}22;border:1px solid ${accent}55;color:${accent}">${j+1}</div><div class="step-text">${s}</div></div>`).join('')}
+      ${r.prepNote?`<div class="prep-note" style="background:${accent}11;border:1px solid ${accent}33">${r.prepNote}</div>`:''}
+    </div>`;
+  return el;
+}
+
+function selectLunch(id){
+  save('app-selectedLunch', id);
+  syncFrokostShopping(id);
+  renderMad();
+  toast('Frokost opdateret — indkøbslisten er tilpasset');
+}
+
+function scaleIngredient(ing, factor){
+  const m = ing.match(/^(\d+(?:\.\d+)?)\s*(g|kg|ml|l|spsk|tsk|stk)?\s*(.*)$/i);
+  if(!m || !m[3]) return {name: ing, qty: ''};
+  let num = parseFloat(m[1]) * factor;
+  let unit = (m[2]||'').toLowerCase();
+  let rest = m[3].trim();
+  rest = rest.charAt(0).toUpperCase() + rest.slice(1);
+  if(unit==='g' || unit==='ml') num = Math.round(num/5)*5;
+  else if(unit==='kg' || unit==='l') num = Math.round(num*10)/10;
+  else if(unit) num = Math.round(num);
+  else return {name: ing, qty: ''};
+  return {name: rest, qty: `${num}${unit}`};
+}
+
+function syncFrokostShopping(recipeId){
+  const r = RECIPES.find(x=>x.id===recipeId);
+  if(!r) return;
+  const cat = SHOPPING.find(c=>c.category.includes('Frokost'));
+  if(!cat) return;
+  cat.items = r.ingredients.map(ing=>scaleIngredient(ing, 7));
+  save('app-shopping', SHOPPING);
+}
+function toggleRecipe(id){
+  const key = `recipeopen-${id}`;
+  save(key, !load(key,false));
+  renderMad();
+}
+function toggleSupp(i){
+  const key = `supp-${new Date().toISOString().slice(0,10)}-${i}`;
+  save(key, !load(key,false));
+  renderMad();
+}
+function editRecipe(i){
+  const isNew = i === -1;
+  const r = isNew ? {emoji:'🍽️',title:'',kcal:0,protein:0,carbs:0,fat:0,ingredients:[],instructions:[],prepNote:''} : RECIPES[i];
+  openModal(`${isNew?'Tilføj':'Rediger'} opskrift`, `
+    <div class="modal-field"><label>Emoji</label><input id="mf-emoji" value="${r.emoji}"></div>
+    <div class="modal-field"><label>Titel</label><input id="mf-title" value="${r.title}"></div>
+    <div class="modal-field"><label>Kcal</label><input id="mf-kcal" type="number" value="${r.kcal}"></div>
+    <div class="modal-field"><label>Protein (g)</label><input id="mf-protein" type="number" value="${r.protein}"></div>
+    <div class="modal-field"><label>Kulhydrat (g)</label><input id="mf-carbs" type="number" value="${r.carbs}"></div>
+    <div class="modal-field"><label>Fedt (g)</label><input id="mf-fat" type="number" value="${r.fat}"></div>
+    <div class="modal-field"><label>Ingredienser (én pr. linje)</label><textarea id="mf-ing">${(r.ingredients||[]).join(String.fromCharCode(10))}</textarea></div>
+    <div class="modal-field"><label>Fremgangsmåde (én pr. linje)</label><textarea id="mf-steps">${(r.instructions||[]).join(String.fromCharCode(10))}</textarea></div>
+    <div class="modal-field"><label>Prep-note</label><input id="mf-prepnote" value="${r.prepNote||''}"></div>
+  `, ()=>{
+    const newR = {
+      id: isNew ? `recipe-${Date.now()}` : r.id,
+      emoji: document.getElementById('mf-emoji').value,
+      title: document.getElementById('mf-title').value.trim(),
+      kcal: parseInt(document.getElementById('mf-kcal').value)||0,
+      protein: parseInt(document.getElementById('mf-protein').value)||0,
+      carbs: parseInt(document.getElementById('mf-carbs').value)||0,
+      fat: parseInt(document.getElementById('mf-fat').value)||0,
+      ingredients: document.getElementById('mf-ing').value.split('\n').map(s=>s.trim()).filter(Boolean),
+      instructions: document.getElementById('mf-steps').value.split('\n').map(s=>s.trim()).filter(Boolean),
+      prepNote: document.getElementById('mf-prepnote').value,
+    };
+    if(!newR.title){ toast('Titel mangler'); return; }
+    if(isNew) RECIPES.push(newR); else RECIPES[i] = newR;
+    save('app-recipes', RECIPES);
+    closeModal();
+    renderMad();
+    toast('Opskrift gemt');
+  }, isNew ? null : ()=>{
+    RECIPES.splice(i,1);
+    save('app-recipes', RECIPES);
+    closeModal();
+    renderMad();
+    toast('Opskrift slettet');
+  });
+}
+
+function renderShopping(){
+  const container = document.getElementById('shopping-container');
+  container.innerHTML = '';
+  SHOPPING.forEach((cat, ci)=>{
+    const card = document.createElement('div');
+    card.className = 'shop-card';
+    card.innerHTML = `<div class="shop-category-header" style="color:${cat.color};background:${cat.color}18">
+        <span style="flex:1">${cat.category}</span>
+        <button class="icon-btn" onclick="editShopCat(${ci})">✏️</button>
+      </div>
+      ${cat.items.map((item,ii)=>{
+        const key = `shop${CW}-${ci}-${ii}`;
+        const isDone = load(key, false);
+        return `<div class="shop-item" onclick="toggleShop('${key}')">
+          <div class="shop-cb${isDone?' checked':''}">${isDone?chkSvg():''}</div>
+          <span class="shop-item-text${isDone?' checked':''}">${item.name}</span>
+          <span class="shop-qty">${item.qty||''}</span>
+        </div>`;
+      }).join('')}
+      <button class="add-btn" style="border:none;border-top:1px solid var(--border);border-radius:0" onclick="editShopItem(${ci},-1)">+ Tilføj vare</button>`;
+    container.appendChild(card);
+  });
+  // Reuse a single stable reset button instead of inserting a new one on every render
+  let btn = document.getElementById('shop-reset-btn');
+  if(!btn){
+    btn = document.createElement('button');
+    btn.id = 'shop-reset-btn';
+    btn.className = 'shop-clear-btn';
+    container.parentElement.insertBefore(btn, container.nextSibling);
+  }
+  btn.textContent = 'NULSTIL INDKØBSLISTE (' + weekLabel() + ')';
+  btn.onclick = ()=>{
+    SHOPPING.forEach((cat,ci)=>cat.items.forEach((it,ii)=>save(`shop${CW}-${ci}-${ii}`, false)));
+    renderShopping();
+  };
+}
+// One-time cleanup: remove any duplicate reset buttons left behind by the old buggy render logic
+(function cleanupDuplicateShopButtons(){
+  document.addEventListener('DOMContentLoaded', ()=>{
+    setTimeout(()=>{
+      const btns = document.querySelectorAll('.shop-clear-btn');
+      btns.forEach((b,i)=>{ if(i>0) b.remove(); });
+      if(btns[0]) btns[0].id = 'shop-reset-btn';
+    }, 50);
+  });
+})();
+function toggleShop(key){ save(key, !load(key,false)); renderShopping(); }
+function editShopCat(ci){
+  const isNew = ci === -1;
+  const cat = isNew ? {category:'', color:'var(--teal)', items:[]} : SHOPPING[ci];
+  openModal(`${isNew?'Tilføj':'Rediger'} kategori`, `
+    <div class="modal-field"><label>Kategori navn</label><input id="mf-cat" value="${cat.category}"></div>
+  `, ()=>{
+    const name = document.getElementById('mf-cat').value.trim();
+    if(!name){ toast('Navn mangler'); return; }
+    if(isNew) SHOPPING.push({category:name, color:'var(--teal)', items:[]});
+    else cat.category = name;
+    save('app-shopping', SHOPPING);
+    closeModal();
+    renderShopping();
+    toast('Kategori gemt');
+  }, isNew ? null : ()=>{
+    SHOPPING.splice(ci,1);
+    save('app-shopping', SHOPPING);
+    closeModal();
+    renderShopping();
+    toast('Kategori slettet');
+  });
+}
+function editShopItem(ci, ii){
+  const isNew = ii === -1;
+  const item = isNew ? {name:'', qty:''} : SHOPPING[ci].items[ii];
+  openModal(`${isNew?'Tilføj':'Rediger'} vare`, `
+    <div class="modal-field"><label>Vare</label><input id="mf-item-name" value="${item.name}"></div>
+    <div class="modal-field"><label>Mængde</label><input id="mf-item-qty" value="${item.qty}"></div>
+  `, ()=>{
+    const name = document.getElementById('mf-item-name').value.trim();
+    if(!name){ toast('Navn mangler'); return; }
+    const qty = document.getElementById('mf-item-qty').value;
+    if(isNew) SHOPPING[ci].items.push({name, qty});
+    else SHOPPING[ci].items[ii] = {name, qty};
+    save('app-shopping', SHOPPING);
+    closeModal();
+    renderShopping();
+    toast('Vare gemt');
+  });
+}
+
+// ════════════════════════════════════════
+// RENDER: WOD LOG PAGE
+// ════════════════════════════════════════
+function renderWodPage(){
+  const hist = load('app-wodHistory', []);
+  const rc = document.getElementById('wod-history-container');
+  if(!hist.length){
+    rc.innerHTML = `<div class="empty-state">📋 Ingen WODs gemt endnu.</div>`;
+  } else {
+    const sorted = [...hist].sort((a,b)=> b.week - a.week);
+    rc.innerHTML = sorted.slice(0,15).map(h=>{
+      let resultText = '';
+      if(h.format==='AMRAP') resultText = `🔄 ${h.totalReps||'–'} reps`;
+      else if(h.format==='ForTime') resultText = `⏱ ${h.time||'–'}`;
+      else resultText = `📟 ${h.result||'–'}`;
+      return `<div class="log-item"><div><div class="lname">${h.wodName}</div><div class="lmeta">${weekLabel(h.week)} · ${h.date||''}</div></div>
+        <div>${resultText} ${h.rx?'<span style="color:var(--gold)">★RX</span>':''}</div></div>`;
+    }).join('');
+  }
+
+  const pc = document.getElementById('wod-progression-container');
+  const groups = {};
+  hist.forEach(h=>{ (groups[h.wodId] = groups[h.wodId]||[]).push(h); });
+  const keys = Object.keys(groups);
+  if(!keys.length){
+    pc.innerHTML = `<div class="empty-state">Ingen historik at vise progression for endnu.</div>`;
+    return;
+  }
+  pc.innerHTML = keys.map(wid=>{
+    const entries = groups[wid].sort((a,b)=>a.week-b.week);
+    const name = entries[entries.length-1].wodName;
+    const rows = entries.map(e=>{
+      let r = e.format==='AMRAP' ? (e.totalReps||'–')+' reps' : e.format==='ForTime' ? (e.time||'–') : (e.result||'–');
+      return `<div class="wod-hist-entry"><span>${weekLabel(e.week)}${e.rx?' ★':''}</span><span>${r}</span></div>`;
+    }).join('');
+    return `<div class="wod-hist-group"><div class="wod-hist-name">${name}</div>${rows}</div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// RENDER: DATA PAGE
+// ════════════════════════════════════════
+function renderDataPage(){
+  document.getElementById('target-kcal').value = NUTRITION_TARGETS.kcal;
+  document.getElementById('target-protein').value = NUTRITION_TARGETS.protein;
+  document.getElementById('target-carb').value = NUTRITION_TARGETS.carb;
+  document.getElementById('target-fat').value = NUTRITION_TARGETS.fat;
+
+  const bwLog = load('app-bodyweightLog', []);
+  const bwc = document.getElementById('bw-history');
+  if(!bwLog.length){
+    bwc.innerHTML = `<div class="empty-state">Ingen vejninger logget endnu.</div>`;
+  } else {
+    const sorted = [...bwLog].sort((a,b)=> new Date(b.date) - new Date(a.date));
+    bwc.innerHTML = sorted.slice(0,10).map(e=>`<div class="log-item"><span class="lname">${e.kg} kg</span><span class="lmeta">${e.date} · ${weekLabel(e.week)}</span></div>`).join('');
+  }
+
+  const intakeLog = load('app-intakeLog', []);
+  const ic = document.getElementById('intake-history');
+  if(!intakeLog.length){
+    ic.innerHTML = `<div class="empty-state">Intet indtag logget endnu.</div>`;
+  } else {
+    const sorted = [...intakeLog].sort((a,b)=> new Date(b.date) - new Date(a.date));
+    ic.innerHTML = sorted.slice(0,10).map(e=>`<div class="log-item"><span class="lname">${e.kcal} kcal</span><span class="lmeta">${e.date} · P${e.protein}/K${e.carb}/F${e.fat}g</span></div>`).join('');
+  }
+}
+function logBodyweight(){
+  const val = parseFloat(document.getElementById('bw-input').value);
+  if(!val){ toast('Indtast en vægt'); return; }
+  const log = load('app-bodyweightLog', []);
+  log.push({date: new Date().toISOString().slice(0,10), week: CW, kg: val});
+  save('app-bodyweightLog', log);
+  NUTRITION_TARGETS.bodyweight = val;
+  save('app-nutritionTargets', NUTRITION_TARGETS);
+  document.getElementById('bw-input').value = '';
+  renderDataPage();
+  renderHeaderStats();
+  toast('Vægt logget: ' + val + ' kg');
+}
+function saveNutritionTargets(){
+  NUTRITION_TARGETS.kcal = parseInt(document.getElementById('target-kcal').value)||NUTRITION_TARGETS.kcal;
+  NUTRITION_TARGETS.protein = parseInt(document.getElementById('target-protein').value)||NUTRITION_TARGETS.protein;
+  NUTRITION_TARGETS.carb = parseInt(document.getElementById('target-carb').value)||NUTRITION_TARGETS.carb;
+  NUTRITION_TARGETS.fat = parseInt(document.getElementById('target-fat').value)||NUTRITION_TARGETS.fat;
+  save('app-nutritionTargets', NUTRITION_TARGETS);
+  toast('Mål gemt');
+  renderMad();
+}
+function recalcBMR(){
+  const w = NUTRITION_TARGETS.bodyweight, h = NUTRITION_TARGETS.height, a = NUTRITION_TARGETS.age;
+  const bmr = (10*w) + (6.25*h) - (5*a) + 5;
+  const kcal = Math.round(bmr * NUTRITION_TARGETS.activityMult);
+  const protein = Math.round(w * 2.2);
+  const fat = Math.round((kcal*0.28)/9);
+  const carb = Math.round((kcal - protein*4 - fat*9)/4);
+  NUTRITION_TARGETS.kcal = kcal; NUTRITION_TARGETS.protein = protein; NUTRITION_TARGETS.carb = carb; NUTRITION_TARGETS.fat = fat;
+  save('app-nutritionTargets', NUTRITION_TARGETS);
+  renderDataPage();
+  renderMad();
+  toast(`Genberegnet: ${kcal} kcal (BMR ${Math.round(bmr)} × ${NUTRITION_TARGETS.activityMult})`);
+}
+function logIntake(){
+  const kcal = parseInt(document.getElementById('intake-kcal').value)||0;
+  const protein = parseInt(document.getElementById('intake-protein').value)||0;
+  const carb = parseInt(document.getElementById('intake-carb').value)||0;
+  const fat = parseInt(document.getElementById('intake-fat').value)||0;
+  if(!kcal){ toast('Indtast kalorier'); return; }
+  const log = load('app-intakeLog', []);
+  log.push({date: new Date().toISOString().slice(0,10), kcal, protein, carb, fat});
+  save('app-intakeLog', log);
+  ['intake-kcal','intake-protein','intake-carb','intake-fat'].forEach(id=>document.getElementById(id).value='');
+  renderDataPage();
+  toast('Indtag logget');
+}
+
+// ════════════════════════════════════════
+// BACKUP EXPORT / IMPORT
+// ════════════════════════════════════════
+function exportBackup(){
+  const out = {};
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    out[k] = localStorage.getItem(k);
+  }
+  const blob = new Blob([JSON.stringify({_meta:{exported:new Date().toISOString(), app:'CF Tracker Consolidated'}, data:out}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `CF_Tracker_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('Backup eksporteret');
+}
+function importBackup(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(parsed.data){
+        Object.entries(parsed.data).forEach(([k,v])=>localStorage.setItem(k,v));
+        toast('Backup importeret — genindlæser...');
+        setTimeout(()=>location.reload(), 800);
+      } else if(parsed.weights){
+        let imported = 0;
+        Object.entries(parsed.weights).forEach(([k,v])=>{
+          const m = k.match(/^u(\d+)-w-(.+)$/);
+          if(m){
+            const wk = parseInt(m[1]);
+            const exSuffix = m[2];
+            const isHome = exSuffix.startsWith('h');
+            const cleanSuffix = isHome ? exSuffix : 'g'+exSuffix;
+            save(`w${wk}-${cleanSuffix}`, v);
+            imported++;
+          }
+        });
+        toast(`${imported} vægte importeret fra legacy-fil`);
+      }
+    } catch(err){
+      toast('Fejl ved import: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('modal-overlay').addEventListener('click', e=>{ if(e.target.id==='modal-overlay') closeModal(); });
+});
+function init(){
+  const lunchOptions = RECIPES.filter(r=>r.group==='frokost');
+  if(lunchOptions.length){
+    let selectedId = load('app-selectedLunch', lunchOptions[0].id);
+    if(!lunchOptions.find(o=>o.id===selectedId)) selectedId = lunchOptions[0].id;
+    save('app-selectedLunch', selectedId);
+    syncFrokostShopping(selectedId);
+  }
+  renderDays();
+  renderMad();
+  showPage('program');
+}
+init();
+</script>
+</body>
+</html>
+
